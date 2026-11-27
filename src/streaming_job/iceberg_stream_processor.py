@@ -55,8 +55,12 @@ class IcebergStreamProcessor:
         os.makedirs(self.table_data_dir, exist_ok=True)
         os.makedirs(self.table_meta_dir, exist_ok=True)
 
-        self.max_event_time: datetime.datetime = datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
-        self.watermark: datetime.datetime = datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+        self.max_event_time: datetime.datetime = datetime.datetime.min.replace(
+            tzinfo=datetime.timezone.utc
+        )
+        self.watermark: datetime.datetime = datetime.datetime.min.replace(
+            tzinfo=datetime.timezone.utc
+        )
         self.seen_event_ids: Set[str] = set()
         self.snapshots: List[SnapshotMetadata] = []
         self._current_sequence: int = 0
@@ -133,12 +137,16 @@ class IcebergStreamProcessor:
         self.snapshots.append(snap)
 
         with open(manifest_file, "w", encoding="utf-8") as f:
-            json.dump({
-                "snapshot_id": snap.snapshot_id,
-                "parent_snapshot_id": snap.parent_snapshot_id,
-                "sequence_number": snap.sequence_number,
-                "summary": snap.summary,
-            }, f, indent=2)
+            json.dump(
+                {
+                    "snapshot_id": snap.snapshot_id,
+                    "parent_snapshot_id": snap.parent_snapshot_id,
+                    "sequence_number": snap.sequence_number,
+                    "summary": snap.summary,
+                },
+                f,
+                indent=2,
+            )
 
         return ProcessResult(
             accepted_count=len(accepted_events),

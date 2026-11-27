@@ -57,7 +57,9 @@ class LiveStreamIngestor:
         """Synthesizes a trade event with optional delayed timestamp."""
         now = current_time or datetime.datetime.now(datetime.timezone.utc)
         symbol = self.random.choice(self.symbols)
-        base_price = {"BTC/USDT": 65000.0, "ETH/USDT": 3400.0, "SOL/USDT": 150.0, "EUR/USD": 1.08}[symbol]
+        base_price = {"BTC/USDT": 65000.0, "ETH/USDT": 3400.0, "SOL/USDT": 150.0, "EUR/USD": 1.08}[
+            symbol
+        ]
         price = round(base_price * (1.0 + self.random.uniform(-0.015, 0.015)), 2)
         qty = round(self.random.uniform(0.01, 2.5), 4)
 

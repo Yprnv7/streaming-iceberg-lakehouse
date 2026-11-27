@@ -38,7 +38,9 @@ def test_events_older_than_watermark_are_dropped(tmp_path):
 
     # On-time event 5 minutes in the past (>= watermark)
     acceptable_late_time = now - datetime.timedelta(minutes=5)
-    e_acceptable = TradeEvent("ev_ok", "ETH/USDT", 3400.0, 1.0, "SELL", "usr_4", acceptable_late_time, now)
+    e_acceptable = TradeEvent(
+        "ev_ok", "ETH/USDT", 3400.0, 1.0, "SELL", "usr_4", acceptable_late_time, now
+    )
 
     res = processor.process_micro_batch([e_late, e_acceptable])
     assert res.accepted_count == 1
@@ -50,7 +52,9 @@ def test_events_older_than_watermark_are_dropped(tmp_path):
 @given(st.lists(st.integers(min_value=0, max_value=3600), min_size=5, max_size=30))
 def test_hypothesis_watermark_monotonicity(offsets_sec):
     """Property test: Iceberg processor watermark is strictly monotonically non-decreasing."""
-    processor = IcebergStreamProcessor(warehouse_dir="/tmp/iceberg_hypo", watermark_delay_minutes=10.0)
+    processor = IcebergStreamProcessor(
+        warehouse_dir="/tmp/iceberg_hypo", watermark_delay_minutes=10.0
+    )
     base_time = datetime.datetime.now(datetime.timezone.utc)
 
     prev_watermark = processor.watermark

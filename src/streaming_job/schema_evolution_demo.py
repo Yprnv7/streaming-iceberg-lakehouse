@@ -20,8 +20,20 @@ class SchemaEvolutionDemo:
     def write_v1_data(self) -> str:
         """Writes batch with V1 schema (base fields)."""
         data = [
-            {"event_id": "ev_1", "symbol": "BTC/USDT", "price": 65000.0, "quantity": 1.5, "trade_side": "BUY"},
-            {"event_id": "ev_2", "symbol": "ETH/USDT", "price": 3500.0, "quantity": 4.0, "trade_side": "SELL"},
+            {
+                "event_id": "ev_1",
+                "symbol": "BTC/USDT",
+                "price": 65000.0,
+                "quantity": 1.5,
+                "trade_side": "BUY",
+            },
+            {
+                "event_id": "ev_2",
+                "symbol": "ETH/USDT",
+                "price": 3500.0,
+                "quantity": 4.0,
+                "trade_side": "SELL",
+            },
         ]
         table = pa.Table.from_pylist(data)
         path = os.path.join(self.table_dir, "v1_data.parquet")

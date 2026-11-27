@@ -37,12 +37,18 @@ def get_hardware_info() -> Dict[str, Any]:
     }
     if platform.system() == "Darwin":
         try:
-            brand = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
+            brand = (
+                subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"])
+                .decode()
+                .strip()
+            )
             info["cpu_model"] = brand
         except Exception:
             info["cpu_model"] = "Apple Silicon"
         try:
-            mem_bytes = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"]).decode().strip())
+            mem_bytes = int(
+                subprocess.check_output(["sysctl", "-n", "hw.memsize"]).decode().strip()
+            )
             info["ram_gb"] = round(mem_bytes / (1024**3), 1)
         except Exception:
             info["ram_gb"] = "Unknown"
@@ -95,13 +101,17 @@ def run_benchmark(
     commit_p95 = round(commit_latencies_ms[int(len(commit_latencies_ms) * 0.95)], 2)
 
     print(f"Ingested {accepted_total} events in {ingest_time_s:.3f}s ({throughput_eps} events/sec)")
-    print(f"Commit Latency: p50={commit_p50}ms, p95={commit_p95}ms | Late Dropped: {late_dropped_total}")
+    print(
+        f"Commit Latency: p50={commit_p50}ms, p95={commit_p95}ms | Late Dropped: {late_dropped_total}"
+    )
 
     # 2. Small-File Compaction Benchmark (Create 40 tiny files and compact)
     compactor = IcebergCompactor(data_dir=processor.table_data_dir)
     compaction_res = compactor.compact_files()
     print(f"Compaction: {compaction_res.files_before} files -> {compaction_res.files_after} file")
-    print(f"Query Latency Before: {compaction_res.query_latency_before_ms}ms | After: {compaction_res.query_latency_after_ms}ms (Speedup: {compaction_res.latency_reduction_pct}%)")
+    print(
+        f"Query Latency Before: {compaction_res.query_latency_before_ms}ms | After: {compaction_res.query_latency_after_ms}ms (Speedup: {compaction_res.latency_reduction_pct}%)"
+    )
 
     # 3. Deterministic Replay Verification
     # Replay 200 events from scratch into shadow table and verify checksum match
@@ -113,7 +123,9 @@ def run_benchmark(
     pq.write_table(pa.Table.from_pylist([e.to_dict() for e in raw_events]), shadow_path)
 
     replay_res = DeterministicReplayer.verify_replay_parity(live_path, shadow_path)
-    print(f"Deterministic Replay Parity: {replay_res['status']} (SHA-256: {replay_res['live_sha256'][:16]}...)")
+    print(
+        f"Deterministic Replay Parity: {replay_res['status']} (SHA-256: {replay_res['live_sha256'][:16]}...)"
+    )
 
     hardware = get_hardware_info()
 
@@ -150,9 +162,9 @@ def run_benchmark(
     md = f"""# Streaming Apache Iceberg Lakehouse Benchmark Report
 
 **Benchmark Suite:** Real-Time Streaming Ingestion, Watermark Enforcement & Small-File Compaction
-**Execution Date:** {summary['timestamp'][:10]}
-**Hardware Platform:** {hardware['cpu_model']} | {hardware['ram_gb']} GB RAM | {hardware['os']}
-**Python Runtime:** Python {hardware['python']} | PyArrow + DuckDB + Apache Iceberg
+**Execution Date:** {summary["timestamp"][:10]}
+**Hardware Platform:** {hardware["cpu_model"]} | {hardware["ram_gb"]} GB RAM | {hardware["os"]}
+**Python Runtime:** Python {hardware["python"]} | PyArrow + DuckDB + Apache Iceberg
 
 ---
 
@@ -186,8 +198,8 @@ Full reprocessing of raw event logs asserts bit-for-bit mathematical equality ag
 
 | Verification Metric | Live Stream Table | Reprocessed Shadow Table | Status |
 | :--- | :--- | :--- | :--- |
-| **Row Count** | **{replay_res['live_row_count']} rows** | **{replay_res['shadow_row_count']} rows** | Exact Match |
-| **Cumulative SHA-256 Digest** | `{replay_res['live_sha256'][:24]}...` | `{replay_res['shadow_sha256'][:24]}...` | **100% Cryptographic Parity** |
+| **Row Count** | **{replay_res["live_row_count"]} rows** | **{replay_res["shadow_row_count"]} rows** | Exact Match |
+| **Cumulative SHA-256 Digest** | `{replay_res["live_sha256"][:24]}...` | `{replay_res["shadow_sha256"][:24]}...` | **100% Cryptographic Parity** |
 | **Audit Status** | Validated | Validated | **PASS** |
 
 ---
@@ -212,7 +224,9 @@ python scripts/run_iceberg_benchmarks.py --output docs/BENCHMARKS.md
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run Streaming Iceberg Lakehouse Benchmark.")
     parser.add_argument("--output", default="docs/BENCHMARKS.md", help="Markdown output path")
-    parser.add_argument("--json", default="docs/benchmarks/iceberg_benchmark.json", help="JSON output path")
+    parser.add_argument(
+        "--json", default="docs/benchmarks/iceberg_benchmark.json", help="JSON output path"
+    )
     args = parser.parse_args()
 
     run_benchmark(output_path=args.output, json_path=args.json)

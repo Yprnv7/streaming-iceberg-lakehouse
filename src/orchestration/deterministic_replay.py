@@ -15,11 +15,14 @@ class DeterministicReplayer:
     def compute_table_checksum(parquet_path: str) -> str:
         """Computes deterministic cumulative SHA-256 hash over sorted rows in Parquet table."""
         con = duckdb.connect(database=":memory:")
-        rows = con.execute(f"""
+        rows = con.execute(
+            """
             SELECT event_id, symbol, price, quantity, trade_side, user_id, event_time
-            FROM read_parquet('{parquet_path}')
+            FROM read_parquet(?)
             ORDER BY event_id ASC;
-        """).fetchall()
+        """,
+            [parquet_path],
+        ).fetchall()
 
         hasher = hashlib.sha256()
         for r in rows:
@@ -29,16 +32,22 @@ class DeterministicReplayer:
         return hasher.hexdigest()
 
     @classmethod
-    def verify_replay_parity(cls, live_parquet_path: str, shadow_parquet_path: str) -> Dict[str, Any]:
+    def verify_replay_parity(
+        cls, live_parquet_path: str, shadow_parquet_path: str
+    ) -> Dict[str, Any]:
         """Compares live and replayed shadow tables asserting exact checksum parity."""
         live_hash = cls.compute_table_checksum(live_parquet_path)
         shadow_hash = cls.compute_table_checksum(shadow_parquet_path)
 
-        match = (live_hash == shadow_hash)
+        match = live_hash == shadow_hash
 
         con = duckdb.connect(database=":memory:")
-        r_live = con.execute(f"SELECT COUNT(*) FROM read_parquet('{live_parquet_path}');").fetchone()
-        r_shadow = con.execute(f"SELECT COUNT(*) FROM read_parquet('{shadow_parquet_path}');").fetchone()
+        r_live = con.execute(
+            "SELECT COUNT(*) FROM read_parquet(?);", [live_parquet_path]
+        ).fetchone()
+        r_shadow = con.execute(
+            "SELECT COUNT(*) FROM read_parquet(?);", [shadow_parquet_path]
+        ).fetchone()
         live_count = r_live[0] if r_live else 0
         shadow_count = r_shadow[0] if r_shadow else 0
 

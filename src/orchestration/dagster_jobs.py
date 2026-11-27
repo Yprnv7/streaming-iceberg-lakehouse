@@ -74,10 +74,10 @@ class IcebergCompactor:
         duckdb.arrow(tables[0])
         # Union all tables
         con = duckdb.connect(database=":memory:")
-        con.execute(f"CREATE TABLE merged AS SELECT * FROM read_parquet({source_files});")
+        con.execute("CREATE TABLE merged AS SELECT * FROM read_parquet(?);", [source_files])
 
         compacted_file = os.path.join(self.data_dir, "compacted_trades_block.parquet")
-        con.execute(f"COPY merged TO '{compacted_file}' (FORMAT PARQUET, COMPRESSION ZSTD);")
+        con.execute("COPY merged TO ? (FORMAT PARQUET, COMPRESSION ZSTD);", [compacted_file])
 
         lat_after = self.benchmark_query_latency([compacted_file])
 
@@ -88,7 +88,9 @@ class IcebergCompactor:
             except OSError:
                 pass
 
-        reduction = round(((lat_before - lat_after) / lat_before) * 100.0, 2) if lat_before > 0 else 0.0
+        reduction = (
+            round(((lat_before - lat_after) / lat_before) * 100.0, 2) if lat_before > 0 else 0.0
+        )
 
         return CompactionResult(
             files_before=len(source_files),
@@ -106,17 +108,22 @@ class IcebergCompactor:
             return {"purged_records": 0, "status": "no_files"}
 
         con = duckdb.connect(database=":memory:")
-        r_before = con.execute(f"SELECT COUNT(*) FROM read_parquet({files});").fetchone()
-        r_user = con.execute(f"SELECT COUNT(*) FROM read_parquet({files}) WHERE user_id = '{user_id}';").fetchone()
+        r_before = con.execute("SELECT COUNT(*) FROM read_parquet(?);", [files]).fetchone()
+        r_user = con.execute(
+            "SELECT COUNT(*) FROM read_parquet(?) WHERE user_id = ?;", [files, user_id]
+        ).fetchone()
         total_before = r_before[0] if r_before else 0
         user_records = r_user[0] if r_user else 0
 
         # Re-write files excluding the purged user_id
         for f in files:
-            con.execute(f"CREATE OR REPLACE TABLE temp_hold AS SELECT * FROM read_parquet('{f}') WHERE user_id != '{user_id}';")
-            con.execute(f"COPY temp_hold TO '{f}' (FORMAT PARQUET, COMPRESSION ZSTD);")
+            con.execute(
+                "CREATE OR REPLACE TABLE temp_hold AS SELECT * FROM read_parquet(?) WHERE user_id != ?;",
+                [f, user_id],
+            )
+            con.execute("COPY temp_hold TO ? (FORMAT PARQUET, COMPRESSION ZSTD);", [f])
 
-        r_after = con.execute(f"SELECT COUNT(*) FROM read_parquet({files});").fetchone()
+        r_after = con.execute("SELECT COUNT(*) FROM read_parquet(?);", [files]).fetchone()
         total_after = r_after[0] if r_after else 0
 
         return {
