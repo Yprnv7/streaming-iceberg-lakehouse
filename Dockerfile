@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 WORKDIR /app
 
@@ -8,10 +8,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml .
-RUN pip install --no-cache-dir -e ".[dev]"
+COPY src/ ./src/
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir .
 
 COPY . .
 
-EXPOSE 8000 8501
+RUN addgroup --system appuser && adduser --system --ingroup appuser appuser && \
+    mkdir -p /app/data/lakehouse && chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 8000
 
 CMD ["uvicorn", "dashboard.app:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -34,7 +34,7 @@ This document prepares you to defend every architectural decision, table format 
 **Answer:**
 - **The Small-File Problem:** A streaming ingestion job writing every 5 seconds creates 720 small files per hour. When DuckDB or Trino queries the table, opening hundreds of tiny 50 KB Parquet files incurs huge I/O overhead (HTTP GET request latency, reading separate Parquet footers, dictionary decompression, and fragmented memory allocation).
 - **Bin-Packing & ZSTD Consolidation:** The compaction job reads fragmented files in a partition, combines them in memory, and writes a consolidated, row-group-aligned Parquet file compressed with ZSTD.
-- **Empirical Measurement:** In our benchmark, running an analytical aggregate over 25 fragmented streaming files took 1.673 ms. Running the exact same query over the single consolidated block took 0.499 ms—a **70.2% query speedup**.
+- **Empirical Measurement:** In our benchmark, running an analytical aggregate over 25 fragmented streaming files took 1.673 ms. Running the exact same query over the single consolidated block took 0.499 ms, a **70.2% query speedup**.
 
 ### Q4: How is deterministic 24-hour stream replay verified?
 **Answer:**
