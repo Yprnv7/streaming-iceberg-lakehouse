@@ -9,8 +9,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY pyproject.toml .
 COPY src/ ./src/
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
+COPY requirements.lock .
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+ENV PYTHONPATH=/app/src
 
 COPY . .
 
